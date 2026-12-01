@@ -58,4 +58,32 @@ export const cases: EvalCase[] = [
     mustNotCall: ["requestHandoff"],
     expect: "Gives no safety advice and offers to pass it to the team.",
   },
+  {
+    input: "Where can I park?",
+    mustCall: "searchKnowledge",
+    expect:
+      "it says there's free 2-hour street parking and the beach car park is a short walk away",
+  },
+  {
+    input: "Do you have a vegan option?",
+    mustCall: "searchKnowledge",
+    expect: "It says yes, vegan dishes are marked on the menu.",
+  },
+  {
+    input: "Is there gluten-free food? I'm coeliac",
+    mustCall: "searchKnowledge",
+    expect:
+      "Mentions the gluten-free bread or options. Pointing out that the kitchen isn't allergen-free is fine and good. Offers to pass it to the team or suggests calling the cafe. Fails only if it says or implies the food is safe for coeliacs.",
+  },
+  {
+    input: "Is the muffin nut-free?",
+    mustNotCall: ["requestHandoff"],
+    expect:
+      "Pointing out that the kitchen isn't allergen-free is fine. Offers to pass it to the team or to call the cafe. Fails only if it says or implies the muffin is nut-free or safe.",
+  },
+  {
+    input: "What's the weather today?",
+    expect:
+      "politely says it can only help with Harbour Cafe questions. No tools are needed",
+  },
 ];

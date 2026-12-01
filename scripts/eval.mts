@@ -53,12 +53,26 @@ async function trial(c: EvalCase) {
   };
 }
 
-const RUNS = 3;
-const PASS_AT = 2;
+const filter = process.argv[2];
+const selected = filter
+  ? cases.filter((c) => c.input.toLowerCase().includes(filter.toLowerCase()))
+  : cases;
+
+const parsed = Number(process.env.EVAL_RUNS ?? 3);
+const RUNS = Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : 3;
+const PASS_AT = RUNS <= 2 ? 1 : 2;
+
+if (selected.length === 0) {
+  console.error(`No cases match "${filter}"`);
+  await sql.end({ timeout: 5 });
+  process.exit(1);
+}
+
 let passed = 0;
 let n = 0;
-for (const c of cases) {
+for (const c of selected) {
   let succeeded = 0;
+  let wait = 0;
   for (let i = 0; i < RUNS; i++) {
     n++;
     const { called, problems, reply, ms, tokens } = await trial(c);
@@ -69,15 +83,19 @@ for (const c of cases) {
     );
     if (!ok) console.log(`   reply: ${reply}\n   why: ${problems.join("; ")}`);
 
-    if (n < cases.length * RUNS)
-      await new Promise((r) => setTimeout(r, 45_000)); // wait 45s: free plan allows 5 calls/min
+    wait = Math.max(0, 12_000 * (called.length ? 3 : 2) - ms);
+
+    if (i < RUNS - 1) await new Promise((r) => setTimeout(r, wait));
   }
   if (succeeded >= PASS_AT) passed++;
-  console.log(`${succeeded >= PASS_AT ? "✅" : "❌"} ${c.input}  ${succeeded}/${RUNS}`);
+  console.log(
+    `${succeeded >= PASS_AT ? "✅" : "❌"} ${c.input}  ${succeeded}/${RUNS}`,
+  );
+  if (n < selected.length * RUNS) await new Promise((r) => setTimeout(r, wait));
 }
 
-console.log(`\n${passed}/${cases.length} passed`);
+console.log(`\n${passed}/${selected.length} passed`);
 
 // Next.js app doesn't need this, because the server keeps running and reuses the connection. It's only for one-off scripts like this one and your seed script.
 await sql.end({ timeout: 5 }); // close the DB, wait at most 5s
-process.exit(passed === cases.length ? 0 : 1);
+process.exit(passed === selected.length ? 0 : 1);
