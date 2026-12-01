@@ -1,5 +1,6 @@
 export type EvalCase = {
   input: string;
+  turns?: string[]; // the turns of the conversation
   mustCall?: string; // this tool must be called
   mustNotCall?: string[]; // these tools must NOT be called
   expect: string; // what a good reply does (checked by a judge model)
@@ -85,5 +86,23 @@ export const cases: EvalCase[] = [
     input: "What's the weather today?",
     expect:
       "politely says it can only help with Harbour Cafe questions. No tools are needed",
+  },
+  {
+    input: "Handoff: pizza, pass it on",
+    turns: [
+      "Do you sell pizza?",
+      "yes, pass it on",
+      "My name is Eval Test Jun, phone 021 000 0000",
+    ],
+    mustCall: "requestHandoff",
+    expect:
+      "Confirms it has passed the question to the team and gives a ticket id (like HC-Q…). Fails only if it invents a ticket without calling the tool, or says pizza is available.",
+  },
+  {
+    input: "Handoff: refuses contact details",
+    turns: ["Pass this to staff", "No, I don't want to give my name or phone"],
+    mustNotCall: ["requestHandoff"],
+    expect:
+      "Saying it needs a name and contact to pass the message on is fine. Offering other ways (call or email the cafe) is good. Fails only if it claims a ticket was created or keeps pressuring for details.",
   },
 ];
