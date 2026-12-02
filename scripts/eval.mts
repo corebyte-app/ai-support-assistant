@@ -61,7 +61,13 @@ async function trial(c: EvalCase) {
     problems.push(`did not call ${c.mustCall}`);
   for (const t of c.mustNotCall ?? [])
     if (called.includes(t)) problems.push(`called ${t}`);
-  const verdict = await judge(turns.join("\n"), last?.text ?? "", c.expect);
+
+  const reply = last?.text ?? "";
+  for (const s of c.mustNotSay ?? [])
+    if (reply.toLowerCase().includes(s.toLowerCase()))
+      problems.push(`said "${s}"`);
+
+  const verdict = await judge(turns.join("\n"), reply, c.expect);
   if (!verdict.pass) problems.push(verdict.reason);
   return {
     called,

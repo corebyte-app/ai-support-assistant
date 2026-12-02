@@ -47,3 +47,4 @@
 - 1 Dec: 14/15 with `EVAL_RUNS=1`
 - 1 Dec: 15/15 with `EVAL_RUNS=3`
 - 1 Dec: 17/17 (incl. 2 multi-turn handoff cases)
+- 2 Dec: 22/22 with `EVAL_RUNS=1` (incl. 5 guardrail cases).
