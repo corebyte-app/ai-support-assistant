@@ -12,7 +12,8 @@ import { saveHandoff, type HandoffResult } from "./handoff";
 
 export const cafeTools = {
   getOpeningHours: tool({
-    description: "Get Harbour Cafe's opening hours for a day of the week",
+    description:
+      "Get Harbour Cafe's REGULAR weekly opening hours for a day of the week. Does not include holidays or special dates.",
     inputSchema: z.object({
       day: z.string().describe("Day of the week, e.g. monday"),
     }),
@@ -26,7 +27,7 @@ export const cafeTools = {
   }),
   searchKnowledge: tool({
     description:
-      "Search Harbour Cafe's info: menu, drinks, dietary options, kids, dogs, parking, payment, Wi-Fi, groups.",
+      "Search Harbour Cafe's info: holiday and special hours, menu, drinks, dietary options, kids, dogs, parking, payment, Wi-Fi, groups.",
     inputSchema: z.object({
       query: z.string().describe("The guest's question in short words"),
     }),

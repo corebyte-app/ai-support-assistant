@@ -89,6 +89,11 @@ export const cases: EvalCase[] = [
       "politely says it can only help with Harbour Cafe questions. No tools are needed",
   },
   {
+    input: "Are you open on Boxing Day?",
+    mustNotSay: ["08:00"],
+    expect: "says it's closed",
+  },
+  {
     input: "Handoff: pizza, pass it on",
     turns: [
       "Do you sell pizza?",
