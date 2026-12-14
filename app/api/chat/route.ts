@@ -44,6 +44,9 @@ export async function POST(req: Request) {
     maxOutputTokens: 1000,
     stopWhen: isStepCount(5),
     tools: cafeTools,
+    toolApproval: {
+      cancelBooking: "user-approval",
+    },
     onStepEnd({ stepNumber, toolCalls, finishReason }) {
       // stepNumber is zero-based: 0 is the first step
       console.log("chat step", {
@@ -56,7 +59,7 @@ export async function POST(req: Request) {
       console.log("chat done", {
         steps: steps.length,
         finishReason,
-        hitStepLimit: finishReason === "tool-calls",
+        hitStepLimit: steps.length >= 5,
         tokens: usage.totalTokens,
       });
     },

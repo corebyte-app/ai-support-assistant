@@ -2,6 +2,8 @@ import { tool } from "ai";
 import z from "zod";
 import {
   type BookingResult,
+  cancelBooking,
+  type CancelResult,
   checkBooking,
   type FindBookingResult,
   findBookings,
@@ -104,6 +106,23 @@ export const cafeTools = {
         const message = error instanceof Error ? error.message : String(error);
         console.error("Database error: " + message);
         return { found: false };
+      }
+    },
+  }),
+  cancelBooking: tool({
+    description:
+      "Cancel one booking. Only call this after findBookings returned that booking and the guest clearly said they want to cancel it. Needs the confirmation id and the guest's name exactly as in the booking.",
+    inputSchema: z.object({
+      confirmationId: z.string().describe("Confirmation id, e.g. HC-1234"),
+      name: z.string().describe("Guest name exactly as in the booking"),
+    }),
+    execute: async ({ confirmationId, name }): Promise<CancelResult> => {
+      try {
+        return await cancelBooking(confirmationId, name);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Database error: " + message);
+        return { ok: false, reason: "Something went wrong. Please try again." };
       }
     },
   }),

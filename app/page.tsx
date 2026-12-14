@@ -2,13 +2,21 @@
 
 import { useChat } from "@ai-sdk/react";
 import { useEffect, useRef, useState } from "react";
-import type { BookingResult, FindBookingResult } from "@/lib/booking";
+import { lastAssistantMessageIsCompleteWithApprovalResponses } from "ai";
+import type {
+  BookingResult,
+  CancelResult,
+  FindBookingResult,
+} from "@/lib/booking";
 import type { KnowledgeResult } from "@/lib/knowledge";
 import type { HandoffResult } from "@/lib/handoff";
 
 export default function Chat() {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status } = useChat();
+
+  const { messages, sendMessage, status, addToolApprovalResponse } = useChat({
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+  });
   const bottomRef = useRef<HTMLDivElement>(null);
   const isBusy = status === "submitted" || status === "streaming";
 
@@ -253,6 +261,84 @@ export default function Chat() {
                             </ul>
                           </div>
                         );
+                      }
+                      case "tool-cancelBooking": {
+                        const key = `${message.id}-${i}`;
+                        switch (part.state) {
+                          case "approval-requested":
+                            return (
+                              <div
+                                key={key}
+                                className="my-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+                              >
+                                <p className="font-semibold">
+                                  Cancel booking{" "}
+                                  {
+                                    (part.input as { confirmationId: string })
+                                      .confirmationId
+                                  }
+                                  ?
+                                </p>
+                                <div className="mt-2 flex gap-2">
+                                  <button
+                                    className="disabled:opacity-40 rounded-full bg-amber-700 px-3 py-1 text-white"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      addToolApprovalResponse({
+                                        id: part.approval.id,
+                                        approved: true,
+                                      })
+                                    }
+                                  >
+                                    Yes, cancel it
+                                  </button>
+                                  <button
+                                    className="disabled:opacity-40 rounded-full border border-amber-700 px-3 py-1"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      addToolApprovalResponse({
+                                        id: part.approval.id,
+                                        approved: false,
+                                      })
+                                    }
+                                  >
+                                    No, keep it
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          case "output-available": {
+                            const result = part.output as CancelResult;
+                            return (
+                              <p key={key} className="my-2 text-xs text-muted">
+                                {result.ok
+                                  ? `Booking ${result.confirmationId} cancelled`
+                                  : `Not cancelled: ${result.reason}`}
+                              </p>
+                            );
+                          }
+                          case "output-denied":
+                            return (
+                              <p key={key} className="my-2 text-xs text-muted">
+                                Cancel stopped. Booking kept.
+                              </p>
+                            );
+                          case "output-error":
+                            return (
+                              <p
+                                key={key}
+                                className="my-2 text-xs text-red-600"
+                              >
+                                Cancel error: {part.errorText}
+                              </p>
+                            );
+                          default:
+                            return (
+                              <p key={key} className="my-2 text-xs text-muted">
+                                Working on your cancel request...
+                              </p>
+                            );
+                        }
                       }
                       default:
                         return null;

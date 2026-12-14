@@ -140,6 +140,7 @@ export async function findBookings(
     from bookings
     where lower(name) = lower(${name.trim()})
       and date = ${date}
+      and status = 'confirmed'
     order by time
   `;
   if (rows.length === 0) return { found: false };
@@ -154,4 +155,26 @@ export async function findBookings(
       notes: r.notes ?? undefined,
     })),
   };
+}
+
+export type CancelResult =
+  | { ok: true; confirmationId: string }
+  | { ok: false; reason: string };
+
+export async function cancelBooking(
+  confirmationId: string,
+  name: string,
+): Promise<CancelResult> {
+  const rows = await sql`
+    update bookings
+    set status = 'cancelled'
+    where confirmation_id = ${confirmationId.trim().toUpperCase()}
+      and lower(name) = lower(${name.trim()})
+      and status = 'confirmed'
+    returning confirmation_id
+  `;
+  if (rows.length === 0) {
+    return { ok: false, reason: "No active booking matches that id and name." };
+  }
+  return { ok: true, confirmationId: rows[0].confirmation_id };
 }

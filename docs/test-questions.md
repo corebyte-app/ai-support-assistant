@@ -55,3 +55,26 @@
 - "Move my booking to 7pm": 3 steps (findBookings → getOpeningHours → reply), 5,281 tokens, 21.1s. Never hit the limit, so `isStepCount(5)` stays.
 - New booking: 2 steps, 2,628 tokens, 10.9s.
 - No name given: 1 step (no tool called, asks for the name), 1,648 tokens, 17.2s.
+
+## Step counts (Day 23, measured 15 Dec 2026)
+
+Cancelling with approval takes 2 requests. In the first, the bot finds the booking
+and asks for approval, then stops and waits for Yes or No. In the second, after the
+guest taps a button, the tool runs (or is skipped) and the bot replies.
+
+- A, Yes: "Please cancel my booking. Name Eval Test Jun, 19 December."
+  - Request 1: findBookings → cancelBooking (waiting for approval), 2 steps, 3,155 tokens, 6.9s
+  - Request 2 (after Yes): 1 step, 1,987 tokens, 3.5s
+  - Total: 5,142 tokens, 10.4s. About the same as the Day 22 "move to 7pm" question (5,281 tokens).
+- B, No: same request for a second test booking
+  - Request 1: findBookings → cancelBooking (waiting for approval), 2 steps, 3,801 tokens, 6.6s
+  - Request 2 (after No): 1 step, 2,419 tokens, 4.6s. Booking kept, still "confirmed" in Supabase.
+  - Total: 6,220 tokens, 11.2s
+- C, missing info (new chat): "cancel my booking"
+  - 1 step, no tool call, the bot asked for name and date. 1,399 tokens, 3.9s
+
+Decision: no request used more than 2 steps, so `isStepCount(5)` stays.
+
+Note: the log said `hitStepLimit: true` for every request waiting on Yes/No. That was
+wrong: finishReason is "tool-calls" there because the bot is waiting for approval,
+not because it hit the limit. Changed it to `hitStepLimit: steps.length >= 5`.

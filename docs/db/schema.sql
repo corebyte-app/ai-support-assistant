@@ -31,6 +31,7 @@ create table bookings (
   time text not null,        -- HH:mm, e.g. 10:00
   party_size int not null,
   notes text,
+  status text not null default 'confirmed',
   created_at timestamptz not null default now()
 );
 alter table bookings enable row level security;
