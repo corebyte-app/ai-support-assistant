@@ -3,9 +3,12 @@ import z from "zod";
 import {
   type BookingResult,
   checkBooking,
+  type FindBookingResult,
+  findBookings,
   formatHours,
   hours,
   makeConfirmationId,
+  saveBooking,
 } from "./booking";
 import { searchKnowledge, type KnowledgeResult } from "./knowledge";
 import { saveHandoff, type HandoffResult } from "./handoff";
@@ -76,8 +79,32 @@ export const cafeTools = {
           problems: problems,
         };
       }
-      // No database yet. Later this is where we save to Postgres.
-      return { ok: true, confirmationId: makeConfirmationId(), booking };
+      try {
+        const confirmationId = makeConfirmationId();
+        await saveBooking(confirmationId, booking);
+        return { ok: true, confirmationId, booking };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { ok: false, problems: ["Database error: " + message] };
+      }
+    },
+  }),
+  findBookings: tool({
+    description:
+      "Find all bookings for a given name and date. Only call this when name and date are known.",
+    inputSchema: z.object({
+      name: z.string().describe("Guest name exactly as given"),
+      date: z.string().describe("Booking date as YYYY-MM-DD"),
+    }),
+    execute: async ({ name, date }): Promise<FindBookingResult> => {
+      try {
+        const bookings = await findBookings(name, date);
+        return bookings;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Database error: " + message);
+        return { found: false };
+      }
     },
   }),
 };

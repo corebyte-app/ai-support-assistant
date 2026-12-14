@@ -49,3 +49,9 @@
 - 1 Dec: 17/17 (incl. 2 multi-turn handoff cases)
 - 2 Dec: 22/22 with `EVAL_RUNS=1` (incl. 5 guardrail cases).
 - 3 Dec: 23/23 with `EVAL_RUNS=1` (incl. 1 holiday hours case).
+
+## Step counts (Day 22, measured 4 Dec 2026)
+
+- "Move my booking to 7pm": 3 steps (findBookings → getOpeningHours → reply), 5,281 tokens, 21.1s. Never hit the limit, so `isStepCount(5)` stays.
+- New booking: 2 steps, 2,628 tokens, 10.9s.
+- No name given: 1 step (no tool called, asks for the name), 1,648 tokens, 17.2s.

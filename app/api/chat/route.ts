@@ -44,6 +44,22 @@ export async function POST(req: Request) {
     maxOutputTokens: 1000,
     stopWhen: isStepCount(5),
     tools: cafeTools,
+    onStepEnd({ stepNumber, toolCalls, finishReason }) {
+      // stepNumber is zero-based: 0 is the first step
+      console.log("chat step", {
+        stepNumber,
+        finishReason,
+        tools: toolCalls.map((t) => t.toolName),
+      });
+    },
+    onEnd({ steps, finishReason, usage }) {
+      console.log("chat done", {
+        steps: steps.length,
+        finishReason,
+        hitStepLimit: finishReason === "tool-calls",
+        tokens: usage.totalTokens,
+      });
+    },
   });
 
   return createUIMessageStreamResponse({

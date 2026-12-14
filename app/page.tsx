@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { useEffect, useRef, useState } from "react";
-import type { BookingResult } from "@/lib/booking";
+import type { BookingResult, FindBookingResult } from "@/lib/booking";
 import type { KnowledgeResult } from "@/lib/knowledge";
 import type { HandoffResult } from "@/lib/handoff";
 
@@ -66,16 +66,28 @@ export default function Chat() {
                         return (
                           <span key={`${message.id}-${i}`}>{part.text}</span>
                         );
-                      case "tool-getOpeningHours":
-                        if (part.state === "output-available") return null;
+                      case "tool-getOpeningHours": {
+                        const key = `${message.id}-${i}`;
+                        if (part.state !== "output-available") {
+                          return (
+                            <p key={key} className="my-2 text-xs text-muted">
+                              Checking opening hours...
+                            </p>
+                          );
+                        }
+                        const { day, hours } = part.output as {
+                          day: string;
+                          hours: string;
+                        };
+                        const label =
+                          day.charAt(0).toUpperCase() +
+                          day.slice(1).toLowerCase();
                         return (
-                          <p
-                            key={`${message.id}-${i}`}
-                            className="my-2 text-xs text-muted"
-                          >
-                            Checking opening hours...
+                          <p key={key} className="my-2 text-xs text-muted">
+                            Checked {label} hours: {hours}
                           </p>
                         );
+                      }
                       case "tool-searchKnowledge": {
                         const key = `${message.id}-${i}`;
                         if (part.state !== "output-available") {
@@ -137,6 +149,55 @@ export default function Chat() {
                             </div>
                           );
                         }
+                      }
+                      case "tool-findBookings": {
+                        const key = `${message.id}-${i}`;
+
+                        if (part.state === "output-error") {
+                          return (
+                            <p key={key} className="my-2 text-xs text-red-600">
+                              Lookup error: {part.errorText}
+                            </p>
+                          );
+                        }
+
+                        if (part.state !== "output-available") {
+                          return (
+                            <p key={key} className="my-2 text-xs text-muted">
+                              Looking up your booking...
+                            </p>
+                          );
+                        }
+
+                        const result = part.output as FindBookingResult;
+                        if (!result.found) {
+                          return (
+                            <p key={key} className="my-2 text-xs text-muted">
+                              No booking found
+                            </p>
+                          );
+                        }
+
+                        return (
+                          <div key={key} className="my-2 space-y-2">
+                            {result.bookings.map((b) => (
+                              <div
+                                key={b.confirmationId}
+                                className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"
+                              >
+                                <p className="font-semibold">
+                                  {b.confirmationId}
+                                </p>
+                                <p>
+                                  {b.name}, {b.partySize}{" "}
+                                  {b.partySize === 1 ? "guest" : "guests"},{" "}
+                                  {b.date} at {b.time}
+                                </p>
+                                {b.notes && <p>Notes: {b.notes}</p>}
+                              </div>
+                            ))}
+                          </div>
+                        );
                       }
                       case "tool-createBooking": {
                         const key = `${message.id}-${i}`;

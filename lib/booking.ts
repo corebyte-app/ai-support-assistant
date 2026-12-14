@@ -1,3 +1,5 @@
+import { sql } from "@/lib/db";
+
 export type DayHours = { open: string; close: string } | null;
 
 // Single source of truth for opening hours (HH:mm, 24h). null = closed.
@@ -97,4 +99,59 @@ export function checkBooking(b: BookingRequest): string[] {
 
 export function makeConfirmationId(): string {
   return `HC-${Math.floor(1000 + Math.random() * 9000)}`;
+}
+
+export type StoredBooking = {
+  confirmationId: string;
+  name: string;
+  date: string;
+  time: string;
+  partySize: number;
+  notes?: string;
+};
+
+export type FindBookingResult =
+  | { found: true; bookings: StoredBooking[] }
+  | { found: false };
+
+export async function saveBooking(
+  confirmationId: string,
+  booking: BookingRequest,
+) {
+  await sql`
+      insert into bookings (confirmation_id, name, date, time, party_size, notes)
+      values (
+        ${confirmationId},
+        ${booking.name},
+        ${booking.date},
+        ${booking.time},
+        ${booking.partySize},
+        ${booking.notes ?? null}
+      )
+    `;
+}
+
+export async function findBookings(
+  name: string,
+  date: string,
+): Promise<FindBookingResult> {
+  const rows = await sql`
+    select confirmation_id, name, date, time, party_size, notes
+    from bookings
+    where lower(name) = lower(${name.trim()})
+      and date = ${date}
+    order by time
+  `;
+  if (rows.length === 0) return { found: false };
+  return {
+    found: true,
+    bookings: rows.map((r) => ({
+      confirmationId: r.confirmation_id,
+      name: r.name,
+      date: r.date,
+      time: r.time,
+      partySize: r.party_size,
+      notes: r.notes ?? undefined,
+    })),
+  };
 }

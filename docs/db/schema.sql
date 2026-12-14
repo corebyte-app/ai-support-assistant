@@ -22,3 +22,15 @@ create table handoffs (
   created_at timestamptz not null default now()
 );
 alter table handoffs enable row level security;
+
+create table bookings (
+  id bigint generated always as identity primary key,
+  confirmation_id text not null,
+  name text not null,
+  date text not null,        -- YYYY-MM-DD, e.g. 2026-12-12
+  time text not null,        -- HH:mm, e.g. 10:00
+  party_size int not null,
+  notes text,
+  created_at timestamptz not null default now()
+);
+alter table bookings enable row level security;
