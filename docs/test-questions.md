@@ -78,3 +78,28 @@ Decision: no request used more than 2 steps, so `isStepCount(5)` stays.
 Note: the log said `hitStepLimit: true` for every request waiting on Yes/No. That was
 wrong: finishReason is "tool-calls" there because the bot is waiting for approval,
 not because it hit the limit. Changed it to `hitStepLimit: steps.length >= 5`.
+
+## Error handling (Day 24, measured 16 Dec 2026)
+
+### Fake database error
+
+Changed `from bookings` to `from bookings_oops` in `findBookings`, then asked in a new chat:
+"Can you check my booking? Name Eval Test Jun, 19 December."
+
+- Pass: the UI showed the red line "Couldn't check bookings right now", and the bot said the booking system has a problem. It did NOT say "I couldn't find your booking".
+- Server log: `findBookings failed: relation "bookings_oops" does not exist`. The guest never sees the raw error.
+- ** steps, ** tokens, \_\_s.
+- After changing it back, a name with no booking showed the grey "No booking found". Pass.
+
+### Database rules
+
+- Inserting HC-TEST twice: the second insert failed with
+  `duplicate key value violates unique constraint "bookings_confirmation_id_key"`. Pass.
+- `status = 'canceled'` (typo): failed with
+  `violates check constraint "bookings_status_check"`. Pass.
+- The test row was deleted afterwards.
+
+### Decision
+
+The bot keeps "system problem" and "no booking" apart, so the `error` text stays as it is.
+New bookings retry up to 3 times if an id is already taken (Postgres error 23505).

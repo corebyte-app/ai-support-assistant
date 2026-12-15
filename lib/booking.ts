@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import postgres from "postgres";
 
 export type DayHours = { open: string; close: string } | null;
 
@@ -112,7 +113,7 @@ export type StoredBooking = {
 
 export type FindBookingResult =
   | { found: true; bookings: StoredBooking[] }
-  | { found: false };
+  | { found: false; error?: string };
 
 export async function saveBooking(
   confirmationId: string,
@@ -129,6 +130,29 @@ export async function saveBooking(
         ${booking.notes ?? null}
       )
     `;
+}
+
+// Postgres error 23505 = unique_violation (this id is already used)
+function isDuplicateId(error: unknown): boolean {
+  return error instanceof postgres.PostgresError && error.code === "23505";
+}
+
+// Ids are random (HC-1000 to HC-9999), so two bookings can get the same one.
+// The unique index stops that, and here we try a new id (3 tries max).
+export async function saveNewBooking(booking: BookingRequest): Promise<string> {
+  for (let attempt = 1; ; attempt++) {
+    const confirmationId = makeConfirmationId();
+    try {
+      await saveBooking(confirmationId, booking);
+      return confirmationId;
+    } catch (error) {
+      if (!isDuplicateId(error) || attempt >= 3) throw error;
+      console.warn(
+        "Confirmation id already used, trying again:",
+        confirmationId,
+      );
+    }
+  }
 }
 
 export async function findBookings(

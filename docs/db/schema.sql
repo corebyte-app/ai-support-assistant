@@ -35,3 +35,8 @@ create table bookings (
   created_at timestamptz not null default now()
 );
 alter table bookings enable row level security;
+
+create unique index bookings_confirmation_id_key on bookings (confirmation_id);
+
+alter table bookings add constraint bookings_status_check
+  check (status in ('confirmed', 'cancelled'));

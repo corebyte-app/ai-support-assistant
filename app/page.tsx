@@ -180,8 +180,13 @@ export default function Chat() {
                         const result = part.output as FindBookingResult;
                         if (!result.found) {
                           return (
-                            <p key={key} className="my-2 text-xs text-muted">
-                              No booking found
+                            <p
+                              key={key}
+                              className={`my-2 text-xs ${result.error ? "text-red-600" : "text-muted"}`}
+                            >
+                              {result.error
+                                ? "Couldn't check bookings right now"
+                                : "No booking found"}
                             </p>
                           );
                         }

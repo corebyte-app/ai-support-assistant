@@ -9,8 +9,7 @@ import {
   findBookings,
   formatHours,
   hours,
-  makeConfirmationId,
-  saveBooking,
+  saveNewBooking,
 } from "./booking";
 import { searchKnowledge, type KnowledgeResult } from "./knowledge";
 import { saveHandoff, type HandoffResult } from "./handoff";
@@ -82,12 +81,17 @@ export const cafeTools = {
         };
       }
       try {
-        const confirmationId = makeConfirmationId();
-        await saveBooking(confirmationId, booking);
+        const confirmationId = await saveNewBooking(booking);
         return { ok: true, confirmationId, booking };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        return { ok: false, problems: ["Database error: " + message] };
+        console.error("createBooking failed: " + message);
+        return {
+          ok: false,
+          problems: [
+            "The booking system has a problem right now. Please try again later or call the cafe.",
+          ],
+        };
       }
     },
   }),
@@ -104,8 +108,11 @@ export const cafeTools = {
         return bookings;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        console.error("Database error: " + message);
-        return { found: false };
+        console.error("findBookings failed: " + message);
+        return {
+          found: false,
+          error: "The booking system is not working right now.",
+        };
       }
     },
   }),
