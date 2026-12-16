@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "harbour-cafe": {
+      "command": "pnpm",
+      "args": ["mcp"]
+    }
+  }
+}

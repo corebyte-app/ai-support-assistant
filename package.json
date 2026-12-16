@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "node --env-file=.env.local scripts/seed.mts",
-    "eval": "tsx --env-file=.env.local scripts/eval.mts"
+    "eval": "tsx --env-file=.env.local scripts/eval.mts",
+    "mcp": "tsx --env-file=.env.local mcp/server.mts"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.163",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.41.0",
     "ai": "^7.0.159",
