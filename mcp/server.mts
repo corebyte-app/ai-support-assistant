@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { findBookings, formatHours, hours } from "@/lib/booking";
+import { searchKnowledge } from "@/lib/knowledge";
 
 function createServer(): McpServer {
   const server = new McpServer({ name: "harbour-cafe", version: "1.0.0" });
@@ -56,6 +57,67 @@ function createServer(): McpServer {
           isError: true,
         };
       }
+    },
+  );
+
+  server.registerTool(
+    "searchKnowledge",
+    {
+      description:
+        "Search Harbour Cafe's info: holiday and special hours, menu, drinks, dietary options, kids, dogs, parking, payment, Wi-Fi, groups.",
+      inputSchema: z.object({
+        query: z.string().describe("The guest's question in short words"),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ query }) => {
+      const start = performance.now();
+      try {
+        const results = await searchKnowledge(query);
+        console.error(
+          `[mcp] searchKnowledge ${Math.round(performance.now() - start)} ms, ${results.length} hits`,
+        );
+        const text = results.length
+          ? JSON.stringify({
+              found: true,
+              results: results.map(({ title, content }) => ({
+                title,
+                content,
+              })),
+            })
+          : JSON.stringify({ found: false });
+        return { content: [{ type: "text", text }] };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("searchKnowledge failed: " + message);
+        return {
+          content: [
+            {
+              type: "text",
+              text: "The cafe information is not available right now.",
+            },
+          ],
+          isError: true,
+        };
+      }
+    },
+  );
+
+  server.registerResource(
+    "weekly-hours",
+    "harbour-cafe://hours",
+    {
+      title: "Harbour Cafe regular weekly hours",
+      description:
+        "Regular opening hours for each day of the week. No holiday or special hours.",
+      mimeType: "text/plain",
+    },
+    async (uri) => {
+      const text = Object.entries(hours)
+        .map(([day, h]) => `${day}: ${formatHours(h)}`)
+        .join("\n");
+      console.error("[mcp] resource weekly-hours read");
+      return { contents: [{ uri: uri.href, mimeType: "text/plain", text }] };
     },
   );
 
