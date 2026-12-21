@@ -103,3 +103,20 @@ Changed `from bookings` to `from bookings_oops` in `findBookings`, then asked in
 
 The bot keeps "system problem" and "no booking" apart, so the `error` text stays as it is.
 New bookings retry up to 3 times if an id is already taken (Postgres error 23505).
+
+## MCP server (Day 25, measured 17 Dec 2026)
+
+Added a local stdio MCP server (`mcp/server.mts`) with two read-only tools: `getOpeningHours` and `findBookings`.
+
+- Tested in MCP Inspector and Grok Build.
+- Key finding: when asking "Is Harbour Cafe open on Christmas Day?" inside the project folder, Grok Build bypassed MCP and read 11 project files (7 searches, 36s) to answer directly.
+- Fix: test MCP from an empty folder (`~/Work/mcp-test`) with `.cursor/mcp.json` pointing to `ai-support-assistant` via `--dir`, so Grok Build has no source files to read instead of MCP.
+- Decision: keep write tools out of MCP and add `searchKnowledge` next so holiday and menu questions work through MCP.
+
+## MCP knowledge tool + resource (Day 26, measured 21 Dec 2026)
+
+Added `searchKnowledge` as a third read-only MCP tool and `harbour-cafe://hours` as a `text/plain` resource.
+
+- Setup note: running `pnpm --dir` from `~/Work/mcp-test` hit `ERR_PNPM_BAD_PM_VERSION` under Corepack (12.18.0 vs 12.10.1), fixed by adding `--pm-on-fail=ignore` in `.cursor/mcp.json`.
+- Tested all 3 tools and the `harbour-cafe://hours` resource from the empty test folder (Christmas Day, Sunday hours, oat milk, gluten-free pizza) — all tests passed.
+- Decision: tool descriptions worked as written, so `getOpeningHours` stayed unchanged. Next step is adding an Agent Skill (`SKILL.md`) to guide tool choice and answer style.
