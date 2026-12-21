@@ -88,7 +88,6 @@ Changed `from bookings` to `from bookings_oops` in `findBookings`, then asked in
 
 - Pass: the UI showed the red line "Couldn't check bookings right now", and the bot said the booking system has a problem. It did NOT say "I couldn't find your booking".
 - Server log: `findBookings failed: relation "bookings_oops" does not exist`. The guest never sees the raw error.
-- ** steps, ** tokens, \_\_s.
 - After changing it back, a name with no booking showed the grey "No booking found". Pass.
 
 ### Database rules
@@ -120,3 +119,16 @@ Added `searchKnowledge` as a third read-only MCP tool and `harbour-cafe://hours`
 - Setup note: running `pnpm --dir` from `~/Work/mcp-test` hit `ERR_PNPM_BAD_PM_VERSION` under Corepack (12.18.0 vs 12.10.1), fixed by adding `--pm-on-fail=ignore` in `.cursor/mcp.json`.
 - Tested all 3 tools and the `harbour-cafe://hours` resource from the empty test folder (Christmas Day, Sunday hours, oat milk, gluten-free pizza) — all tests passed.
 - Decision: tool descriptions worked as written, so `getOpeningHours` stayed unchanged. Next step is adding an Agent Skill (`SKILL.md`) to guide tool choice and answer style.
+
+## Agent Skill (Day 27, measured 21 Dec 2026)
+
+Added `.cursor/skills/harbour-cafe-assistant/SKILL.md` and tested the 4 questions in `~/Work/mcp-test` with and without the skill.
+
+| Question                                    | Without skill                                          | With skill                                              |
+| ------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------- |
+| Is Harbour Cafe open on Christmas Day?      | `searchKnowledge` (1853 ms, 1 hit)                     | `searchKnowledge` (1394 ms, 1 hit)                      |
+| What time does Harbour Cafe open on Sunday? | `getOpeningHours(sunday)`                              | `getOpeningHours(sunday)`                               |
+| Do you have gluten-free pizza?              | `searchKnowledge` x2 (787 ms / 1 hit, 349 ms / 2 hits) | `searchKnowledge` x2 (1002 ms / 1 hit, 515 ms / 2 hits) |
+| Can I find my booking? (no name or date)    | `searchKnowledge` (490 ms, 1 hit)                      | No tool call (asked for name and date)                  |
+
+Decision: keep the skill. Questions 1–3 already picked the right tools from their descriptions, and the skill stopped the wasted `searchKnowledge` call on question 4 when name and date were missing.
